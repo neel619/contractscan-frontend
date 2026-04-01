@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ContractScan — Know What You're Signing</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #1a1a24;
+    --border: rgba(255,255,255,0.07);
+    --accent: #7c6dfa;
+    --accent2: #fa6d8a;
+    --green: #4ade80;
+    --yellow: #fbbf24;
+    --red: #f87171;
+    --text: #f0f0f8;
+    --muted: #6b6b80;
+    --font-display: 'Syne', sans-serif;
+    --font-body: 'DM Sans', sans-serif;
+    --font-mono: 'DM Mono', monospace;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(124,109,250,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(124,109,250,0.03) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .glow {
+    position: fixed;
+    width: 600px; height: 600px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(124,109,250,0.08) 0%, transparent 70%);
+    top: -200px; left: -200px;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .glow2 {
+    position: fixed;
+    width: 400px; height: 400px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(250,109,138,0.06) 0%, transparent 70%);
+    bottom: -100px; right: -100px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0;
+    z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px 48px;
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(20px);
+    background: rgba(10,10,15,0.8);
+  }
+
+  .logo {
+    font-family: var(--font-display);
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+  .logo span { color: var(--accent); }
+
+  .nav-badge {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 4px 10px;
+    border-radius: 20px;
+    letter-spacing: 0.05em;
+  }
+
+  /* HERO */
+  .hero {
+    position: relative;
+    z-index: 1;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 120px 24px 80px;
+  }
+
+  .hero-tag {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.15em;
+    color: var(--accent);
+    text-transform: uppercase;
+    background: rgba(124,109,250,0.1);
+    border: 1px solid rgba(124,109,250,0.2);
+    padding: 6px 16px;
+    border-radius: 20px;
+    margin-bottom: 32px;
+    display: inline-block;
+    animation: fadeUp 0.6s ease both;
+  }
+
+  h1 {
+    font-family: var(--font-display);
+    font-size: clamp(42px, 7vw, 88px);
+    font-weight: 800;
+    line-height: 1.0;
+    letter-spacing: -2px;
+    margin-bottom: 24px;
+    animation: fadeUp 0.6s 0.1s ease both;
+  }
+
+  h1 .line2 {
+    display: block;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero-sub {
+    font-size: 18px;
+    color: var(--muted);
+    max-width: 480px;
+    line-height: 1.6;
+    margin-bottom: 56px;
+    font-weight: 300;
+    animation: fadeUp 0.6s 0.2s ease both;
+  }
+
+  /* UPLOAD ZONE */
+  .upload-zone {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 600px;
+    animation: fadeUp 0.6s 0.3s ease both;
+  }
+
+  .drop-area {
+    border: 1.5px dashed rgba(124,109,250,0.3);
+    border-radius: 20px;
+    padding: 56px 40px;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    background: rgba(124,109,250,0.03);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .drop-area:hover, .drop-area.dragover {
+    border-color: var(--accent);
+    background: rgba(124,109,250,0.07);
+    transform: translateY(-2px);
+  }
+
+  .drop-area input[type="file"] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; z-index: 2;
+  }
+
+  .drop-icon {
+    width: 56px; height: 56px;
+    background: rgba(124,109,250,0.15);
+    border-radius: 16px;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 20px;
+    font-size: 24px;
+  }
+
+  .drop-title {
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  .drop-sub {
+    font-size: 13px;
+    color: var(--muted);
+    font-family: var(--font-mono);
+  }
+
+  .or-divider {
+    display: flex; align-items: center; gap: 16px;
+    margin: 24px 0;
+    color: var(--muted);
+    font-size: 12px;
+    font-family: var(--font-mono);
+  }
+  .or-divider::before, .or-divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  textarea {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    resize: vertical;
+    min-height: 120px;
+    outline: none;
+    transition: border-color 0.2s;
+    line-height: 1.6;
+  }
+  textarea:focus { border-color: rgba(124,109,250,0.4); }
+  textarea::placeholder { color: var(--muted); }
+
+  .btn-analyze {
+    width: 100%;
+    margin-top: 16px;
+    padding: 18px;
+    background: linear-gradient(135deg, var(--accent), #9b8afb);
+    border: none;
+    border-radius: 14px;
+    color: white;
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 0.02em;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .btn-analyze:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 32px rgba(124,109,250,0.35);
+  }
+  .btn-analyze:disabled {
+    opacity: 0.6; cursor: not-allowed;
+  }
+
+  /* LOADING */
+  .loading-state {
+    display: flex; flex-direction: column; align-items: center;
+    gap: 16px; padding: 48px;
+    animation: fadeUp 0.4s ease both;
+  }
+
+  .spinner {
+    width: 40px; height: 40px;
+    border: 2px solid rgba(124,109,250,0.2);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  .loading-text {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  /* RESULTS */
+  .results {
+    position: relative; z-index: 1;
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 0 24px 80px;
+    animation: fadeUp 0.5s ease both;
+  }
+
+  .result-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 40px;
+    flex-wrap: wrap;
+  }
+
+  .doc-type {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+
+  .result-title {
+    font-family: var(--font-display);
+    font-size: 32px;
+    font-weight: 800;
+    letter-spacing: -1px;
+  }
+
+  .risk-badge {
+    display: flex; align-items: center; gap: 8px;
+    padding: 12px 20px;
+    border-radius: 50px;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .risk-badge.low { background: rgba(74,222,128,0.1); color: var(--green); border: 1px solid rgba(74,222,128,0.2); }
+  .risk-badge.medium { background: rgba(251,191,36,0.1); color: var(--yellow); border: 1px solid rgba(251,191,36,0.2); }
+  .risk-badge.high { background: rgba(248,113,113,0.1); color: var(--red); border: 1px solid rgba(248,113,113,0.2); }
+
+  .summary-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 28px 32px;
+    margin-bottom: 24px;
+    border-left: 3px solid var(--accent);
+  }
+
+  .summary-card p {
+    font-size: 15px;
+    line-height: 1.7;
+    color: rgba(240,240,248,0.85);
+  }
+
+  .section-label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 16px;
+    margin-top: 36px;
+  }
+
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 22px;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+  .card:hover { border-color: rgba(124,109,250,0.25); transform: translateY(-2px); }
+
+  .card-title {
+    font-family: var(--font-display);
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  .card-body {
+    font-size: 13px;
+    color: rgba(240,240,248,0.65);
+    line-height: 1.6;
+  }
+
+  .risk-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 22px;
+    margin-bottom: 12px;
+  }
+
+  .risk-pill {
+    display: inline-flex;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 3px 10px;
+    border-radius: 20px;
+    margin-bottom: 12px;
+  }
+  .risk-pill.high { background: rgba(248,113,113,0.15); color: var(--red); }
+  .risk-pill.medium { background: rgba(251,191,36,0.15); color: var(--yellow); }
+  .risk-pill.low { background: rgba(74,222,128,0.15); color: var(--green); }
+
+  .clause-text {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: rgba(240,240,248,0.5);
+    border-left: 2px solid var(--border);
+    padding-left: 12px;
+    margin-bottom: 10px;
+    font-style: italic;
+  }
+
+  .risk-reason {
+    font-size: 13px;
+    color: rgba(240,240,248,0.7);
+    line-height: 1.6;
+  }
+
+  .negotiate-card {
+    background: var(--surface);
+    border: 1px solid rgba(74,222,128,0.15);
+    border-radius: 16px;
+    padding: 22px;
+    margin-bottom: 12px;
+  }
+
+  .negotiate-item {
+    font-family: var(--font-display);
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    color: var(--green);
+  }
+
+  .negotiate-suggestion {
+    font-size: 13px;
+    color: rgba(240,240,248,0.7);
+    line-height: 1.6;
+  }
+
+  .btn-reset {
+    margin-top: 40px;
+    padding: 14px 32px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    color: var(--muted);
+    font-family: var(--font-display);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-reset:hover { border-color: var(--accent); color: var(--text); }
+
+  /* ERROR */
+  .error-box {
+    background: rgba(248,113,113,0.05);
+    border: 1px solid rgba(248,113,113,0.2);
+    border-radius: 16px;
+    padding: 24px;
+    color: var(--red);
+    font-size: 14px;
+    text-align: center;
+  }
+
+  /* FOOTER */
+  footer {
+    position: relative; z-index: 1;
+    text-align: center;
+    padding: 32px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  @media (max-width: 600px) {
+    nav { padding: 16px 24px; }
+    h1 { letter-spacing: -1px; }
+    .result-header { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<div class="glow"></div>
+<div class="glow2"></div>
+
+<nav>
+  <div class="logo">Contract<span>Scan</span></div>
+  <div class="nav-badge">FREE BETA</div>
+</nav>
+
+<div id="app">
+  <!-- Hero + Upload -->
+  <section class="hero" id="hero-section">
+    <div class="hero-tag">✦ AI-Powered Legal Analysis</div>
+    <h1>
+      Know what you're
+      <span class="line2">signing.</span>
+    </h1>
+    <p class="hero-sub">Upload any contract, agreement, or terms document. Get plain English explanations, risk flags, and negotiation tips — instantly.</p>
+
+    <div class="upload-zone">
+      <div class="drop-area" id="dropArea">
+        <input type="file" id="fileInput" accept=".pdf,.txt" />
+        <div class="drop-icon">📄</div>
+        <div class="drop-title">Drop your document here</div>
+        <div class="drop-sub">PDF or TXT · up to 10MB</div>
+      </div>
+
+      <div class="or-divider">or paste text directly</div>
+
+      <textarea id="textInput" placeholder="Paste contract text here..."></textarea>
+
+      <button class="btn-analyze" id="analyzeBtn" onclick="analyze()">
+        Analyze Document →
+      </button>
+    </div>
+  </section>
+
+  <!-- Loading -->
+  <div class="loading-state" id="loadingState" style="display:none;">
+    <div class="spinner"></div>
+    <div class="loading-text">Reading the fine print...</div>
+  </div>
+
+  <!-- Results -->
+  <div class="results" id="resultsSection" style="display:none;"></div>
+</div>
+
+<footer>ContractScan · Not legal advice · Always consult a lawyer for important decisions</footer>
+
+<script>
+  const API_URL = "https://contractscan-backend.onrender.com"; // Change to your deployed backend URL
+
+  const dropArea = document.getElementById("dropArea");
+  const fileInput = document.getElementById("fileInput");
+  let selectedFile = null;
+
+  dropArea.addEventListener("dragover", e => { e.preventDefault(); dropArea.classList.add("dragover"); });
+  dropArea.addEventListener("dragleave", () => dropArea.classList.remove("dragover"));
+  dropArea.addEventListener("drop", e => {
+    e.preventDefault();
+    dropArea.classList.remove("dragover");
+    const file = e.dataTransfer.files[0];
+    if (file) { selectedFile = file; dropArea.querySelector(".drop-title").textContent = file.name; }
+  });
+  fileInput.addEventListener("change", () => {
+    if (fileInput.files[0]) {
+      selectedFile = fileInput.files[0];
+      dropArea.querySelector(".drop-title").textContent = selectedFile.name;
+    }
+  });
+
+  async function analyze() {
+    const btn = document.getElementById("analyzeBtn");
+    const textInput = document.getElementById("textInput").value.trim();
+
+    if (!selectedFile && !textInput) {
+      alert("Please upload a file or paste some text.");
+      return;
+    }
+
+    document.getElementById("hero-section").style.display = "none";
+    document.getElementById("loadingState").style.display = "flex";
+    document.getElementById("resultsSection").style.display = "none";
+    btn.disabled = true;
+
+    try {
+      let response;
+      if (selectedFile) {
+        const formData = new FormData();
+        formData.append("file", selectedFile);
+        response = await fetch(`${API_URL}/analyze`, { method: "POST", body: formData });
+      } else {
+        response = await fetch(`${API_URL}/analyze`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: textInput })
+        });
+      }
+
+      const data = await response.json();
+      if (data.error) throw new Error(data.error);
+      showResults(data);
+    } catch (err) {
+      document.getElementById("loadingState").style.display = "none";
+      document.getElementById("hero-section").style.display = "flex";
+      document.getElementById("resultsSection").innerHTML = `<div class="error-box">⚠ ${err.message || "Something went wrong. Try again."}</div>`;
+      document.getElementById("resultsSection").style.display = "block";
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function showResults(data) {
+    document.getElementById("loadingState").style.display = "none";
+
+    const riskColor = data.overall_risk === "high" ? "red" : data.overall_risk === "medium" ? "yellow" : "green";
+    const riskEmoji = data.overall_risk === "high" ? "🔴" : data.overall_risk === "medium" ? "🟡" : "🟢";
+
+    let keyPointsHTML = (data.key_points || []).map(p => `
+      <div class="card">
+        <div class="card-title">${p.title}</div>
+        <div class="card-body">${p.detail}</div>
+      </div>
+    `).join("");
+
+    let riskyHTML = (data.risky_clauses || []).map(r => `
+      <div class="risk-card">
+        <div class="risk-pill ${r.severity}">${r.severity} risk</div>
+        <div class="clause-text">${r.clause}</div>
+        <div class="risk-reason">${r.risk}</div>
+      </div>
+    `).join("") || `<div class="card"><div class="card-body">No major risky clauses detected.</div></div>`;
+
+    let negotiateHTML = (data.negotiate_these || []).map(n => `
+      <div class="negotiate-card">
+        <div class="negotiate-item">↗ ${n.item}</div>
+        <div class="negotiate-suggestion">${n.suggestion}</div>
+      </div>
+    `).join("") || `<div class="card"><div class="card-body">Nothing specific flagged for negotiation.</div></div>`;
+
+    document.getElementById("resultsSection").innerHTML = `
+      <div class="result-header">
+        <div>
+          <div class="doc-type">${data.document_type || "Document"}</div>
+          <div class="result-title">Analysis Complete</div>
+        </div>
+        <div class="risk-badge ${data.overall_risk || 'low'}">
+          ${riskEmoji} ${(data.overall_risk || "low").toUpperCase()} RISK
+        </div>
+      </div>
+
+      <div class="summary-card">
+        <p>${data.summary || "No summary available."}</p>
+        ${data.overall_risk_reason ? `<p style="margin-top:12px; font-size:13px; color:var(--muted);">${data.overall_risk_reason}</p>` : ""}
+      </div>
+
+      <div class="section-label">Key Points</div>
+      <div class="cards-grid">${keyPointsHTML}</div>
+
+      <div class="section-label">⚠ Risky Clauses</div>
+      ${riskyHTML}
+
+      <div class="section-label">✦ What to Negotiate</div>
+      ${negotiateHTML}
+
+      <button class="btn-reset" onclick="reset()">← Analyze Another Document</button>
+    `;
+
+    document.getElementById("resultsSection").style.display = "block";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function reset() {
+    document.getElementById("resultsSection").style.display = "none";
+    document.getElementById("hero-section").style.display = "flex";
+    document.getElementById("textInput").value = "";
+    selectedFile = null;
+    document.getElementById("fileInput").value = "";
+    dropArea.querySelector(".drop-title").textContent = "Drop your document here";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+</script>
+</body>
+</html>
